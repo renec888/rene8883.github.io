@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<!--
+Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit this template
+-->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editor Plantilla — Arreglado</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  body{font-family:'Poppins',sans-serif;margin:0;height:100vh;display:flex;gap:12px;background:#eef6ff}
+  .sidebar{width:320px;background:#fff;padding:18px;border-right:1px solid #eef3fb;box-shadow:0 4px 20px rgba(9,30,66,0.04);overflow:auto}
+  .main{flex:1;display:flex;flex-direction:column;padding:18px}
+  .editor-frame{flex:1;border-radius:12px;border:1px solid #e6eefc;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center}
+  textarea{width:100%;height:160px;border-radius:10px;border:1px solid #e2e8f0;padding:10px;resize:vertical}
+  button{padding:10px;border-radius:10px;border:0;font-weight:700;cursor:pointer}
+  .row{display:flex;gap:8px;margin-top:8px}
+  .small-note{font-size:13px;color:#556;margin-top:6px}
+</style>
+<!-- libs -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.8.0/pptxgen.bundle.js"></script>
+</head>
+<body>
+
+  <aside class="sidebar">
+    <h2>Editor de Plantilla</h2>
+    <p><strong>Acciones:</strong></p>
+    <div class="row">
+      <button id="btnRaster" style="flex:1;background:linear-gradient(90deg,#0b66d2,#17a2ff);color:#fff" onclick="exportPNG()">📥 Exportar PNG</button>
+      <button id="btnPPT" style="flex:1;background:#0ea5a5;color:#fff" onclick="exportPPT()">📊 PPTX</button>
+    </div>
+
+    <div class="row">
+      <button style="flex:1;background:#ef4444;color:#fff" onclick="exportWORD()">📄 Word (.doc)</button>
+      <button style="flex:1;background:#6b7280;color:#fff" onclick="volver()">↩ Volver</button>
+    </div>
+
+    <hr style="margin:12px 0">
+    <p><strong>HTML de la plantilla (edítalo):</strong></p>
+    <textarea id="tplText" spellcheck="false"></textarea>
+    <p class="small-note">Haz cambios en el HTML, luego presiona "Actualizar vista". Usa contenedor principal con tamaño 1200×700 dentro del HTML para una exportación con ese tamaño.</p>
+    <button style="width:100%;background:#0b66d2;color:white;margin-top:8px" onclick="updatePreview()">Actualizar vista</button>
+  </aside>
+
+  <main class="main">
+    <div style="display:flex;gap:8px;align-items:center">
+      <h3 id="title">Vista previa</h3>
+      <small style="color:#667">— 1200×700 px (se exportará a esa resolución)</small>
+    </div>
+    <div class="editor-frame" id="previewHost">
+      <!-- Aquí aparece el iframe (solo para vista). Las exportaciones usan una copia oculta en el documento principal -->
+    </div>
+  </main>
+
+<script>
+/* ---------- Config inicial ---------- */
+// Carga desde localStorage (si viene de la lista de plantillas)
+let plantillaHTML = localStorage.getItem('plantillaHTML') || `<div style="width:1200px;height:700px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0b66d2,#17a2ff);color:white">
+  <div style="text-align:center">
+    <h1 style="margin:0;font-size:64px">Plantilla vacía</h1>
+    <p style="margin:10px 0 0;font-size:20px">Edita el HTML a la izquierda</p>
+  </div>
+</div>`;
+const nombre = localStorage.getItem('plantillaNombre') || 'plantilla.html';
+document.getElementById('tplText').value = plantillaHTML;
+
+/* ---------- Vista previa (usa srcdoc para evitar data: y problemas) ---------- */
+function updatePreview(){
+  plantillaHTML = document.getElementById('tplText').value;
+  const host = document.getElementById('previewHost');
+  host.innerHTML = ''; // limpiar
+  // crear iframe con srcdoc para mostrar la plantilla (solo visor)
+  const iframe = document.createElement('iframe');
+  iframe.style.width = '100%';
+  iframe.style.height = '100%';
+  iframe.style.border = '0';
+  // permitir la misma procedencia para fuentes, pero no confiamos en usar contentDocument para exportar
+  iframe.sandbox = ''; // no restringimos aquí para permitir fonts externas en vista (si quieres, usa 'allow-scripts' u otros)
+  iframe.srcdoc = plantillaHTML;
+  host.appendChild(iframe);
+}
+updatePreview();
+
+/* ---------- Función auxiliar: crear contenedor oculto con la plantilla y retornarlo ---------- */
+function createHiddenContainer(html) {
+  // container que contendrá la plantilla exactamente como se exportará
+  const container = document.createElement('div');
+  container.style.position = 'fixed';
+  container.style.left = '-99999px';
+  container.style.top = '0';
+  // Importante: fijamos el tamaño que queremos exportar (1200x700)
+  container.style.width = '1200px';
+  container.style.height = '700px';
+  container.style.overflow = 'hidden';
+  container.innerHTML = html;
+  document.body.appendChild(container);
+  return container;
+}
+
+/* ---------- Exportar a PNG ---------- */
+async function exportPNG(){
+  try {
+    // usamos la plantillaHTML actual (no dependemos del iframe)
+    const container = createHiddenContainer(plantillaHTML);
+    // Esperamos una fracción para que fuentes e imágenes carguen
+    await waitForImagesAndFonts(container, 800); // 800ms max wait (ajustable)
+
+    // Mejor calidad: usar devicePixelRatio como escala
+    const scale = Math.max(1, window.devicePixelRatio || 1);
+    // Usamos html2canvas sobre el elemento raiz (primer hijo)
+    const target = container.firstElementChild || container;
+    const canvas = await html2canvas(target, {
+      width: 1200,
+      height: 700,
+      scale: scale,
+      useCORS: true,
+      allowTaint: true,
+      logging: false
+    });
+
+    // Convertir a blob y forzar descarga
+    canvas.toBlob(function(blob){
+      saveAs(blob, nombre.replace('.html','.png'));
+      // cleanup
+      document.body.removeChild(container);
+    }, 'image/png', 1);
+  } catch (err) {
+    console.error('Error exportPNG:', err);
+    alert('Error al exportar PNG. Mira la consola para más detalles.');
+  }
+}
+
+/* ---------- Exportar a PPTX ---------- */
+async function exportPPT(){
+  try {
+    const container = createHiddenContainer(plantillaHTML);
+    await waitForImagesAndFonts(container, 800);
+
+    const scale = Math.max(1, window.devicePixelRatio || 1);
+    const target = container.firstElementChild || container;
+    const canvas = await html2canvas(target, {
+      width: 1200,
+      height: 700,
+      scale: scale,
+      useCORS: true,
+      allowTaint: true
+    });
+
+    // dataURL
+    const dataUrl = canvas.toDataURL('image/png');
+
+    // Crear PPTX e insertar imagen (ajustar tamaño de slide)
+    const pptx = new PptxGenJS();
+    const slide = pptx.addSlide();
+    // Posicionar imagen (dejamos márgenes pequeños)
+    slide.addImage({ data: dataUrl, x:0.25, y:0.25, w:9.5, h:5.6 });
+    await pptx.writeFile({ fileName: nombre.replace('.html','.pptx') });
+
+    document.body.removeChild(container);
+  } catch (err) {
+    console.error('Error exportPPT:', err);
+    alert('Error al exportar PPTX. Revisa la consola.');
+  }
+}
+
+/* ---------- Exportar a Word (.doc) ---------- */
+function exportWORD(){
+  try {
+    // Word abrirá HTML dentro de un .doc
+    const header = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>';
+    const footer = '</body></html>';
+    const full = header + plantillaHTML + footer;
+    const blob = new Blob([full], { type: 'application/msword' });
+    saveAs(blob, nombre.replace('.html','.doc'));
+  } catch (err) {
+    console.error('Error exportWORD:', err);
+    alert('Error al exportar Word. Revisa la consola.');
+  }
+}
+
+/* ---------- Volver ---------- */
+function volver(){ window.location.href='plantillas.html' }
+
+/* ---------- Utility: esperar a que imágenes y fuentes carguen (pequeño helper) ---------- */
+function waitForImagesAndFonts(container, timeout = 1200) {
+  // Espera a que las imágenes dentro del container terminen de cargar (o timeout)
+  const imgs = Array.from(container.querySelectorAll('img'));
+  const imgPromises = imgs.map(img => {
+    if (img.complete) return Promise.resolve();
+    return new Promise(res => { img.onload = img.onerror = res; });
+  });
+
+  // Intento de esperar a fuentes: pequeño delay para que @font-face cargue
+  const fontPromise = new Promise(res => setTimeout(res, 250));
+
+  // Timeout máximo
+  const timeoutPromise = new Promise(res => setTimeout(res, timeout));
+
+  return Promise.race([
+    Promise.all([...imgPromises, fontPromise]),
+    timeoutPromise
+  ]);
+}
+</script>
+</body>
+</html>
+

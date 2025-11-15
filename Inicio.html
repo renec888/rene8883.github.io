@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<!--
+Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit this template
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CreativeMaker - Bienvenido</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #0080ff, #00c8ff, #5cc9ff);
+      background-size: 400% 400%;
+      animation: gradientBG 12s ease infinite;
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    @keyframes gradientBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .header {
+      padding: 24px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: blur(12px);
+      background: rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .logo {
+      font-size: 28px;
+      font-weight: 800;
+      background: linear-gradient(to right, #ffffff, #a0d8ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .contenedor {
+      text-align: center;
+      padding: 120px 20px 80px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 3.2rem;
+      margin-bottom: 20px;
+      font-weight: 700;
+      line-height: 1.2;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    }
+
+    p {
+      font-size: 1.25rem;
+      margin: 0 auto 40px;
+      max-width: 650px;
+      opacity: 0.92;
+      line-height: 1.6;
+      font-weight: 500;
+    }
+
+    .btn {
+      background: white;
+      color: #0080ff;
+      padding: 16px 42px;
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: 1.15rem;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(to right, #e0f3ff, #ffffff);
+      z-index: -1;
+      transition: transform 0.4s ease;
+      transform: scaleX(0);
+      transform-origin: right;
+    }
+
+    .btn:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .btn:hover::before {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+
+    footer {
+      text-align: center;
+      padding: 24px;
+      font-size: 0.95rem;
+      opacity: 0.85;
+      background: rgba(0, 0, 0, 0.05);
+      backdrop-filter: blur(6px);
+      margin-top: auto;
+    }
+
+    /* Decoraciones sutiles */
+    .decoration {
+      position: absolute;
+      opacity: 0.12;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .decoration.top-right {
+      top: 80px;
+      right: 60px;
+      font-size: 60px;
+    }
+
+    .decoration.bottom-left {
+      bottom: 100px;
+      left: 50px;
+      font-size: 40px;
+      transform: rotate(20deg);
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Decoraciones decorativas -->
+  <div class="decoration top-right">✦</div>
+  <div class="decoration bottom-left">✿</div>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="logo">CreativeMaker</div>
+    <nav>
+      <!-- Puedes agregar enlaces aquí si lo deseas -->
+    </nav>
+  </header>
+
+  <!-- PRESENTACIÓN -->
+  <section class="contenedor">
+    <h1>Crea Invitaciones que Encantan</h1>
+    <p>
+      El editor más intuitivo para diseñar tarjetas, invitaciones y diseños personalizados.  
+      Sin instalar nada. Solo tú, tu creatividad… y un clic.
+    </p>
+    <a class="btn" href="plantillas.html">
+      <i class="fas fa-paint-brush"></i> Entrar al editor
+    </a>
+  </section>
+
+  <footer>
+    © 2025 CreativeMaker – Todos los derechos reservados
+  </footer>
+</body>
+</html>
